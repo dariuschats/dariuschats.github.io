@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>removing-numbers</title>
+<style>
+:root{
+  --ink:#1E2A44; --parchment:#F6F3EC; --card:#FFFFFF; --hairline:#DCD5C4;
+  --brass:#A9814A; --brass-dark:#8A6934; --slate:#586174;
+  --sage:#4C7A61; --sage-bg:#EAF1EC; --rust:#B5502F; --rust-bg:#F8EAE4;
+  --amber-bg:#F5ECD9; --navy-bg:#EEF0F5;
+  --serif:Cambria,"Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Consolas","Menlo",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--parchment);color:var(--ink);font-family:var(--sans);
+  background-image:radial-gradient(circle at 1px 1px,rgba(30,42,68,0.05) 1px,transparent 0);background-size:22px 22px}
+body{font-size:15px;line-height:1.45}
+.wrap{max-width:900px;margin:0 auto;padding:56px 24px 96px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--brass-dark);margin:0 0 10px;font-weight:600}
+h1{font-family:var(--serif);font-size:38px;line-height:1.08;margin:0 0 12px;font-weight:600;letter-spacing:-.01em}
+.sub{font-size:15px;color:var(--slate);line-height:1.55;max-width:62ch;margin:0 0 30px}
+.sub:has(+ .sub){margin-bottom:12px}
+
+.drop{border:1.5px dashed var(--brass);border-radius:6px;background:rgba(169,129,74,.045);padding:32px 24px;text-align:center;transition:background .15s,border-color .15s}
+.drop.over{background:rgba(169,129,74,.13);border-color:var(--brass-dark)}
+.drop p{margin:0 0 14px;color:var(--slate);font-size:14.5px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{font:inherit;font-size:13.5px;font-weight:600;border-radius:4px;border:1.5px solid var(--hairline);background:var(--card);color:var(--ink);padding:9px 16px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){border-color:var(--brass)}
+button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.primary:hover:not(:disabled){background:#324467;border-color:#324467}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.hint{font-size:12px;color:var(--slate);margin-top:12px;line-height:1.5}
+
+.bar{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin:26px 0 10px}
+.bar label{display:flex;gap:8px;align-items:center;color:var(--slate);font-size:13px}
+input[type=text]{font:inherit;color:var(--ink)}
+input[type=checkbox]{accent-color:var(--ink)}
+.spacer{flex:1}
+#status{font-family:var(--mono);color:var(--slate);font-size:12.5px;min-height:18px;margin:6px 0 12px}
+#status.err{color:var(--rust)}
+
+.row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;background:var(--card);border:1px solid var(--hairline);border-left:4px solid var(--sage);border-radius:4px;padding:13px 16px 12px 12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(30,42,68,.04)}
+.row.check{border-left-color:var(--brass)}
+.row.low{border-left-color:var(--rust)}
+.row.same,.row.off{border-left-color:var(--hairline)}
+.row.done,.row.off{opacity:.65}
+.orig{font-family:var(--mono);font-size:12px;color:var(--slate);overflow-wrap:anywhere}
+.orig del{color:var(--rust);background:var(--rust-bg);border-radius:2px}
+.namerow{display:flex;align-items:baseline;gap:2px;border-bottom:1.5px solid var(--hairline);margin-top:5px}
+.namerow:focus-within{border-color:var(--brass)}
+.namerow input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-family:var(--serif);font-size:17px;padding:3px 0 6px}
+.namerow .ext{font-family:var(--mono);font-size:12.5px;color:var(--slate)}
+.notes{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--slate);margin-top:7px}
+.notes:empty{display:none}
+.notes b{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.badge{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:3px;padding:2px 8px;color:#fff;background:var(--brass-dark)}
+.badge.low{background:var(--rust)}
+.rstat{font-family:var(--mono);font-size:12px}
+.rstat.ok{color:var(--sage)} .rstat.bad{color:var(--rust)}
+
+.footer{position:sticky;bottom:0;background:rgba(246,243,236,.94);backdrop-filter:blur(6px);border-top:1px solid var(--hairline);padding:14px 0;margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.empty{text-align:center;color:var(--slate);padding:34px 0;font-size:14px}
+
+@media (max-width:600px){
+  h1{font-size:30px}
+  .wrap{padding:40px 16px 80px}
+  .footer{position:static}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">FILE CLERK</p>
+  <h1>Removing Numbers</h1>
+  <p class="sub">Tidies up file names after a move between practice management systems. Exported documents often arrive with matter numbers and timestamps added to the front of their names; this tool removes them and leaves the document&rsquo;s own title.</p>
+  <p class="sub">Dates at the front are removed too, except on file notes. Numbers later in a name, such as a street address, are left alone. You can check and edit every name before anything is changed. Everything runs inside this browser tab &mdash; nothing is uploaded anywhere, and it works offline.</p>
+
+  <div class="drop" id="drop">
+    <p>Drop files or a folder here</p>
+    <div class="btns">
+      <button class="primary" id="btnFolder">Open folder (rename in place)</button>
+      <button id="btnFiles">Choose files</button>
+    </div>
+    <div class="hint">Opening or dropping a folder lets the tool rename files where they are. For individual files you get renamed copies to download, and the originals stay as they were.</div>
+  </div>
+
+  <div class="bar">
+    <label><input type="checkbox" id="selAll" checked> Select all</label>
+    <label><input type="checkbox" id="keepDate"> Keep dates on all files, not just file notes</label>
+    <label><input type="checkbox" id="subs"> Include subfolders when opening a folder</label>
+    <span class="spacer"></span>
+    <button id="btnClear" disabled>Clear list</button>
+  </div>
+  <div id="status" role="status"></div>
+  <div id="list"></div>
+
+  <div class="footer">
+    <button class="primary" id="btnRename" disabled>Rename in place</button>
+    <button id="btnZip" disabled>Download ZIP of renamed copies</button>
+    <button id="btnEach" disabled>Download each file</button>
+    <button id="btnUndo" disabled>Undo last rename</button>
+    <button id="btnCsv" disabled>Save list of old and new names</button>
+  </div>
+</div>
+
+<script>
+/* Name cleaning. Pure logic, no page access, so the rules are easy to find and change. */
+const NumberRemover = (() => {
+  'use strict';
+  const DATE = /^(?:(?:19|20)\d{2}([.\-_ ]?)(?:0[1-9]|1[0-2])\1(?:0[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])([.\-])(?:0?[1-9]|1[0-2])\2(?:19|20)\d{2})(?!\d)[_\s-]*/;
+
+  // documents that always keep the date at the front of their name
+  const KEEPS_DATE = /(?<!\p{L})file[\s_-]*notes?(?!\p{L})/iu;
+
+  function splitExt(name) {
+    const m = name.match(/^(.+)(\.[A-Za-z0-9]{1,10})$/);
+    return m ? [m[1], m[2]] : [name, ''];
+  }
+  // Works from the front of the name only. Returns what was cut and what is left.
+  function strip(stem, keepDate) {
+    let s = stem, stamp = '', matter = '', m;
+    const cut = re => { const x = s.match(re); if (x) s = s.slice(x[0].length); return x; };
+    // 8-character upload code, only when "9060_20261126135730" follows it
+    cut(/^[0-9a-f]{8}-(?=\d+[_\s-]+\d{14}(?!\d))/i);
+    // matter number + 14-digit timestamp, or the timestamp alone
+    if ((m = cut(/^(\d+)[_\s-]+(\d{14})(?!\d)[_\s-]*/))) { matter = m[1]; stamp = m[2]; }
+    else if ((m = cut(/^((?:19|20)\d{12})(?!\d)[_\s-]*/))) stamp = m[1];
+    const cutMatter = () => {
+      // the same matter number repeated: "9060-Will"
+      if (matter) cut(new RegExp('^' + matter + (matter.length >= 4 ? '[_\\s-]+' : '[_\\s]*-[_\\s]*')));
+      // any other matter number followed by a dash and a word, but not a year ("2026 - Tax return")
+      cut(/^(?!(?:19|20)\d{2}(?!\d))\d{4,}[_\s]*-[_\s]*(?=\p{L})/u);
+    };
+    cutMatter();
+    if (!keepDate && cut(DATE)) cutMatter();
+    return { removed: stem.slice(0, stem.length - s.length), rest: s, stamp };
+  }
+  function tidy(s) {
+    return s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/_/g, ' ').replace(/\s+/g, ' ').replace(/^[\s-]+/, '').replace(/[\s.]+$/, '');
+  }
+  function clean(name, keepDate) {
+    const [stem, ext] = splitExt(name);
+    const r = strip(stem, keepDate || KEEPS_DATE.test(stem));
+    const t = tidy(r.rest);
+    return { stem: t || stem, ext, removed: t ? r.removed : '', stamp: r.stamp, empty: !t };
+  }
+  return { clean, tidy };
+})();
+</script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const el = (tag, props, ...kids) => { const e = document.createElement(tag); if (props) Object.assign(e, props); for (const k of kids) e.append(k); return e; };
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const rows = [];
+const folders = [];
+let lastLog = [];
+let busy = false;
+
+function setStatus(msg, isErr) { const s = $('#status'); s.textContent = msg || ''; s.className = isErr ? 'err' : ''; }
+const SKIP = /^(\.|~\$|desktop\.ini$|thumbs\.db$)/i;
+
+// ---------- intake ----------
+async function readFolder(dir, path, out) {
+  for (const f of folders) if (await f.dir.isSameEntry(dir)) { out.already++; return; }
+  const info = { dir, path, existing: new Set() };
+  folders.push(info);
+  const subs = [];
+  for await (const [name, h] of dir.entries()) {
+    info.existing.add(name.toLowerCase());
+    if (SKIP.test(name)) continue;
+    if (h.kind === 'file') out.items.push({ handle: h, info });
+    else subs.push(h);
+  }
+  if ($('#subs').checked) for (const d of subs) await readFolder(d, path + '/' + d.name, out);
+}
+async function loadFolder(dir) {
+  let writable = false;
+  try { writable = (await dir.requestPermission({ mode: 'readwrite' })) === 'granted'; } catch (e) { /* reported below */ }
+  const out = { items: [], already: 0 };
+  await readFolder(dir, dir.name, out);
+  for (const f of folders) if (f.writable === undefined) f.writable = writable;
+  if (!out.items.length) { setStatus(out.already ? '"' + dir.name + '" is already in the list.' : 'No files found in "' + dir.name + '".', true); return; }
+  await addItems(out.items);
+  if (!writable) setStatus('Read-only access to "' + dir.name + '": renaming in place will not work, but you can download a ZIP.', true);
+}
+async function addItems(items) {
+  const added = []; let failed = 0;
+  for (const it of items) {
+    let file = it.file;
+    try { if (!file) file = await it.handle.getFile(); } catch (e) { failed++; continue; }
+    added.push({ file, handle: it.handle || null, info: it.info || null, origName: file.name, manual: null, include: true, renamed: false, statusText: '', statusKind: '' });
+  }
+  added.sort((a, b) => (a.info ? a.info.path : '').localeCompare(b.info ? b.info.path : '') || a.origName.localeCompare(b.origName, undefined, { numeric: true }));
+  for (const r of added) { r.include = !NumberRemover.clean(r.origName, $('#keepDate').checked).empty; rows.push(r); }
+  renderAll();
+  const n = added.filter(r => !r.unchanged).length;
+  setStatus(plural(added.length, 'file') + ' added, ' + n + ' to rename.' + (failed ? ' ' + plural(failed, 'file') + ' could not be read.' : ''), !!failed);
+  await findIdentical();
+}
+
+// ---------- names ----------
+function recompute() {
+  const keep = $('#keepDate').checked;
+  const groups = new Map();
+  const live = rows.filter(r => !r.renamed);
+  for (const r of live) {
+    const c = NumberRemover.clean(r.origName, keep);
+    Object.assign(r, { ext: c.ext, removed: c.removed, stamp: c.stamp, empty: c.empty, autoStem: c.stem, group: null });
+    const typed = r.manual === null ? '' : NumberRemover.tidy(r.manual);
+    r.blank = r.manual !== null && !typed;
+    r.baseName = (typed || c.stem) + c.ext;
+    r.unchanged = r.baseName === r.origName;
+    r.finalName = r.baseName;
+    if (!r.include) continue;
+    const gk = r.info || 'loose';
+    if (!groups.has(gk)) groups.set(gk, []);
+    groups.get(gk).push(r);
+  }
+  for (const [info, list] of groups) {
+    const used = new Set(), byName = new Map();
+    for (const r of list) {
+      const k = r.baseName.toLowerCase();
+      if (!byName.has(k)) byName.set(k, []);
+      byName.get(k).push(r); r.group = byName.get(k);
+      if (r.unchanged) used.add(k);
+    }
+    // oldest timestamp gets the plain name, later ones get (2), (3)...
+    const order = list.filter(r => !r.unchanged).sort((a, b) => (a.stamp || '').localeCompare(b.stamp || '') || a.origName.localeCompare(b.origName));
+    for (const r of order) {
+      const own = r.origName.toLowerCase();
+      const taken = n => used.has(n) || (info !== 'loose' && n !== own && info.existing.has(n));
+      const stem = r.baseName.slice(0, r.baseName.length - r.ext.length);
+      let cand = r.baseName, k = 2;
+      while (taken(cand.toLowerCase())) cand = stem + ' (' + (k++) + ')' + r.ext;
+      r.finalName = cand; used.add(cand.toLowerCase());
+      if (cand === r.origName) r.unchanged = true;
+    }
+  }
+}
+// Files that end up with the same name: are they really the same document?
+async function findIdentical() {
+  if (!window.crypto || !crypto.subtle) return;
+  for (const g of new Set(rows.filter(r => !r.renamed && r.group && r.group.length > 1).map(r => r.group))) {
+    for (const r of g) {
+      if (r.hash || !g.some(o => o !== r && o.file.size === r.file.size)) continue;
+      try { r.hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await r.file.arrayBuffer()))].join(); } catch (e) { /* leave unlabelled */ }
+    }
+  }
+  rows.forEach(paint);
+}
+function stampText(s) {
+  const d = new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10), +s.slice(10, 12), +s.slice(12, 14));
+  return isNaN(d) ? s : d.toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+}
+
+// ---------- rendering ----------
+function renderAll() {
+  const list = $('#list'); list.textContent = '';
+  recompute();
+  if (!rows.length) list.append(el('div', { className: 'empty', textContent: 'No files yet.' }));
+  for (const r of rows) { buildRow(r); paint(r); list.append(r.node); }
+  refreshButtons();
+}
+function update() { recompute(); rows.forEach(paint); refreshButtons(); }
+
+function buildRow(r) {
+  r.cb = el('input', { type: 'checkbox', ariaLabel: 'Include ' + r.origName });
+  r.cb.addEventListener('change', () => { r.include = r.cb.checked; update(); findIdentical(); });
+  r.input = el('input', { type: 'text', spellcheck: false, ariaLabel: 'New name for ' + r.origName });
+  r.input.addEventListener('input', () => { r.manual = r.input.value; update(); });
+  r.input.addEventListener('change', () => { if (r.blank) { r.manual = null; update(); } findIdentical(); });
+  r.origEl = el('div', { className: 'orig' });
+  r.extEl = el('span', { className: 'ext' });
+  r.notesEl = el('div', { className: 'notes' });
+  r.node = el('div', null, el('div', null, r.cb), el('div', null, r.origEl, el('div', { className: 'namerow' }, r.input, r.extEl), r.notesEl));
+}
+function paint(r) {
+  if (!r.node) return;
+  const clash = !r.renamed && r.include && r.group && r.group.length > 1;
+  const numbered = !r.renamed && r.include && r.finalName !== r.baseName;
+  const review = r.empty && r.manual === null;
+  r.node.className = 'row' + (r.renamed ? ' done' : review ? ' low' : !r.include ? ' off' : clash || numbered ? ' check' : r.unchanged ? ' same' : '');
+  r.cb.checked = r.include; r.cb.disabled = r.renamed || busy;
+  r.input.disabled = r.renamed || busy;
+  if (document.activeElement !== r.input || r.manual === null) r.input.value = r.renamed ? r.finalName.slice(0, r.finalName.length - r.ext.length) : r.manual === null ? r.autoStem : r.manual;
+  r.extEl.textContent = r.ext;
+  r.origEl.textContent = '';
+  const shown = r.renamed ? r.fromName : r.origName;
+  if (r.info && r.info.path.includes('/')) r.origEl.append(r.info.path + '/ ');
+  if (r.removed) r.origEl.append(el('del', { textContent: r.removed }));
+  r.origEl.append(shown.slice(r.removed.length));
+
+  const n = r.notesEl; n.textContent = '';
+  if (r.statusText) n.append(el('span', { className: 'rstat ' + r.statusKind, textContent: r.statusText }));
+  if (r.renamed) return;
+  if (review) { n.append(el('span', { className: 'badge low', textContent: 'Needs a name' }), 'There is nothing but numbers here. Type a name and tick the box to rename it.'); return; }
+  if (!r.include) { n.append('Not selected, so it will be left as it is.'); return; }
+  if (clash || numbered) {
+    const twin = clash && r.hash && r.group.some(o => o !== r && o.hash === r.hash);
+    n.append(el('span', { className: 'badge', textContent: twin ? 'Identical copy' : 'Same name' }));
+    if (r.finalName !== r.baseName) n.append(el('span', null, 'Will be saved as ', el('b', { textContent: r.finalName })));
+    if (r.stamp) n.append(el('span', { textContent: 'Timestamp: ' + stampText(r.stamp) }));
+  } else if (r.unchanged) n.append('Already clean, no change needed.');
+}
+function refreshButtons() {
+  const sel = rows.filter(r => r.include && !r.renamed);
+  const inPlace = sel.filter(r => !r.unchanged && r.info && r.info.writable);
+  $('#btnRename').disabled = busy || !inPlace.length;
+  $('#btnRename').textContent = inPlace.length ? 'Rename ' + plural(inPlace.length, 'file') + ' in place' : 'Rename in place';
+  $('#btnZip').disabled = $('#btnEach').disabled = busy || !sel.length;
+  $('#btnUndo').disabled = busy || !lastLog.length;
+  $('#btnCsv').disabled = $('#btnClear').disabled = busy || !rows.length;
+  $('#btnFolder').disabled = busy || !window.showDirectoryPicker;
+  $('#btnFiles').disabled = $('#selAll').disabled = $('#keepDate').disabled = busy;
+  const open = rows.filter(r => !r.renamed);
+  $('#selAll').checked = !open.length || open.every(r => r.include);
+}
+async function exclusive(fn) {
+  if (busy) return;
+  busy = true; update();
+  try { await fn(); } catch (e) { setStatus('Something went wrong: ' + (e && e.message || e), true); }
+  finally { busy = false; update(); }
+}
+
+// ---------- renaming ----------
+async function exists(dir, name) {
+  try { await dir.getFileHandle(name); return true; } catch (e) { return e.name !== 'NotFoundError'; }
+}
+async function renameInDir(info, oldName, newName) {
+  const caseOnly = oldName.toLowerCase() === newName.toLowerCase();
+  // checked again at the last moment so an existing file is never overwritten
+  if (!caseOnly && await exists(info.dir, newName)) throw new Error('"' + newName + '" already exists in this folder');
+  const handle = await info.dir.getFileHandle(oldName);
+  if (typeof handle.move === 'function') {
+    try { await handle.move(newName); return; } catch (e) { if (caseOnly || !(await exists(info.dir, oldName))) throw e; }
+  }
+  if (caseOnly) throw new Error('This browser cannot change only capital letters');
+  if (await exists(info.dir, newName)) throw new Error('"' + newName + '" already exists in this folder');
+  const file = await handle.getFile();
+  const nh = await info.dir.getFileHandle(newName, { create: true });
+  try {
+    const w = await nh.createWritable(); await w.write(file); await w.close();
+    if ((await nh.getFile()).size !== file.size) throw new Error('Copy size mismatch');
+  } catch (e) {
+    try { await info.dir.removeEntry(newName); } catch (e2) { /* nothing more to do */ }
+    throw new Error('Could not write the renamed file; original kept');
+  }
+  await info.dir.removeEntry(oldName);
+}
+function swapName(info, from, to) { info.existing.delete(from.toLowerCase()); info.existing.add(to.toLowerCase()); }
+
+async function doRename() {
+  const todo = rows.filter(r => r.include && !r.renamed && !r.unchanged && r.info && r.info.writable).map(r => ({ r, from: r.origName, to: r.finalName }));
+  const log = []; let bad = 0;
+  for (const { r, from, to } of todo) {
+    setStatus('Renaming ' + (log.length + bad + 1) + ' of ' + todo.length + '…');
+    try {
+      await renameInDir(r.info, from, to);
+      swapName(r.info, from, to);
+      Object.assign(r, { renamed: true, fromName: from, origName: to, finalName: to, statusText: '✓ Renamed', statusKind: 'ok' });
+      log.push({ r, from, to });
+    } catch (e) { r.statusText = 'Not renamed: ' + (e && e.message || e); r.statusKind = 'bad'; bad++; }
+    paint(r);
+  }
+  if (log.length) lastLog = log;
+  setStatus(plural(log.length, 'file') + ' renamed' + (bad ? ', ' + bad + ' could not be renamed (see the rows).' : '.'), !!bad);
+}
+async function doUndo() {
+  let ok = 0; const failed = [];
+  for (const entry of lastLog.slice().reverse()) {
+    const { r, from, to } = entry;
+    try {
+      await renameInDir(r.info, to, from);
+      swapName(r.info, to, from);
+      Object.assign(r, { renamed: false, origName: from, statusText: 'Undone', statusKind: '' });
+      r.file = await (await r.info.dir.getFileHandle(from)).getFile();
+      ok++;
+    } catch (e) { r.statusText = 'Undo failed: ' + (e && e.message || e); r.statusKind = 'bad'; failed.unshift(entry); }
+  }
+  lastLog = failed;
+  setStatus(plural(ok, 'rename') + ' undone' + (failed.length ? ', ' + failed.length + ' failed.' : '.'), !!failed.length);
+}
+
+// ---------- downloads ----------
+const crcTable = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function makeZip(entries) {
+  const enc = new TextEncoder(); const parts = [], central = []; let offset = 0, cdSize = 0;
+  for (const e of entries) {
+    const data = new Uint8Array(await e.file.arrayBuffer());
+    const nm = enc.encode(e.name), crc = crc32(data), size = data.length;
+    const d = new Date(e.file.lastModified), y = Math.max(1980, d.getFullYear());   // keep each file's modified date
+    const time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, date = (y - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(10, time, true); lh.setUint16(12, date, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(lh.buffer), nm, new Blob([data]));
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(12, time, true); ch.setUint16(14, date, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nm);
+    offset += 30 + nm.length + size; cdSize += 46 + nm.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+function saveBlob(blob, name) {
+  const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+async function doZip() {
+  const sel = rows.filter(r => r.include && !r.renamed);
+  if (sel.length > 65000 || sel.reduce((s, r) => s + r.file.size, 0) > 3.9e9) { setStatus('That is too much for one ZIP (limit about 3.9 GB). Select fewer files, or open the folder and rename in place.', true); return; }
+  setStatus('Building the ZIP…');
+  const seen = new Set();
+  const entries = sel.map(r => {
+    const base = (r.info && r.info.path.includes('/') ? r.info.path + '/' : '') + r.finalName;
+    let name = base, k = 2;
+    while (seen.has(name.toLowerCase())) name = base.slice(0, base.length - r.ext.length) + ' (' + (k++) + ')' + r.ext;
+    seen.add(name.toLowerCase());
+    return { name, file: r.file };
+  });
+  saveBlob(await makeZip(entries), 'renamed files.zip');
+  setStatus(plural(entries.length, 'file') + ' added to the ZIP. Your original files were not changed.');
+}
+async function doEach() {
+  const sel = rows.filter(r => r.include && !r.renamed);
+  for (const r of sel) { saveBlob(r.file, r.finalName); await new Promise(res => setTimeout(res, 250)); }
+  setStatus(plural(sel.length, 'download') + ' started. Your browser may ask permission to download multiple files.');
+}
+function doCsv() {
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const lines = [['Folder', 'Old name', 'New name', 'Status'].map(q).join(',')];
+  for (const r of rows) {
+    const status = r.renamed ? 'Renamed in place' : !r.include ? 'Not selected' : r.unchanged ? 'No change needed' : 'Proposed name';
+    lines.push([r.info ? r.info.path : '', r.renamed ? r.fromName : r.origName, r.include || r.renamed ? r.finalName : r.origName, status].map(q).join(','));
+  }
+  saveBlob(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' }), 'old and new file names.csv');
+}
+
+// ---------- wiring ----------
+$('#btnFolder').addEventListener('click', async () => {
+  let dir;
+  try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { if (e.name !== 'AbortError') setStatus('Could not open folder: ' + e.message, true); return; }
+  exclusive(() => loadFolder(dir));
+});
+$('#btnFiles').addEventListener('click', () => {
+  const inp = el('input', { type: 'file', multiple: true });
+  inp.addEventListener('change', () => exclusive(() => addItems([...inp.files].map(file => ({ file })))));
+  inp.click();
+});
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => {
+  const pending = [...e.dataTransfer.items].filter(i => i.kind === 'file').map(i => {
+    const entry = i.webkitGetAsEntry ? i.webkitGetAsEntry() : null;
+    return { file: i.getAsFile(), isDir: !!(entry && entry.isDirectory), hp: i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : null };
+  });
+  exclusive(async () => {
+    const files = []; let noFolder = false;
+    for (const p of pending) {
+      const h = p.hp ? await p.hp : null;
+      if (h && h.kind === 'directory') await loadFolder(h);
+      else if (p.isDir) noFolder = true;
+      else if (p.file) files.push({ file: p.file });
+    }
+    if (files.length) await addItems(files);
+    if (noFolder) setStatus('This browser cannot open folders. Use Chrome or Edge, or drop the files themselves.', true);
+  });
+});
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => e.preventDefault());
+for (const id of ['keepDate', 'subs']) {
+  try { $('#' + id).checked = localStorage.getItem('numberRemover.' + id) === '1'; } catch (e) { /* ignore */ }
+  $('#' + id).addEventListener('change', e => {
+    try { localStorage.setItem('numberRemover.' + id, e.target.checked ? '1' : '0'); } catch (err) { /* ignore */ }
+    if (id === 'keepDate') { update(); findIdentical(); }
+  });
+}
+$('#selAll').addEventListener('change', e => { for (const r of rows) if (!r.renamed) r.include = e.target.checked && !(r.empty && r.manual === null); update(); findIdentical(); });
+$('#btnClear').addEventListener('click', () => { rows.length = 0; folders.length = 0; lastLog = []; renderAll(); setStatus(''); });
+$('#btnRename').addEventListener('click', () => exclusive(doRename));
+$('#btnUndo').addEventListener('click', () => exclusive(doUndo));
+$('#btnZip').addEventListener('click', () => exclusive(doZip));
+$('#btnEach').addEventListener('click', () => exclusive(doEach));
+$('#btnCsv').addEventListener('click', doCsv);
+renderAll();
+if (!window.showDirectoryPicker) setStatus('This browser has no folder access, so you will get downloads instead. Use Chrome or Edge to rename in place.');
+})();
+</script>
+</body>
+</html>
